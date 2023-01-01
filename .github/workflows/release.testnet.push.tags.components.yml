@@ -1,0 +1,33 @@
+name: release.testnet.push.tags.components
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The semantic version tag to create (format: vX.X.X)'
+        required: true
+        type: string
+
+jobs:
+  component-tags:
+    name: Tag ${{ matrix.component }} with version ${{ github.event.inputs.version }}
+    uses: ./.github/workflows/release.testnet.push.tags.yml
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        component:
+          - controller
+          - internet-latency-collector
+          - agent
+          - device-telemetry-agent
+          - geoprobe-agent
+          - geoprobe-target
+          - funder
+          - monitor
+          - client
+    with:
+      version: ${{ github.event.inputs.version }}
+      component: ${{ matrix.component }}
+    secrets:
+      DOUBLEZERO_PAT: ${{ secrets.DOUBLEZERO_PAT }}

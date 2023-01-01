@@ -1,0 +1,266 @@
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+
+package qa;
+
+option go_package = "github.com/malbeclabs/doublezero/e2e/proto/qa";
+
+service QAAgentService {
+  rpc ConnectUnicast(ConnectUnicastRequest) returns (Result);
+  rpc CreateMulticastGroup(CreateMulticastGroupRequest) returns (Result);
+  rpc DeleteMulticastGroup(DeleteMulticastGroupRequest) returns (Result);
+  rpc MulticastAllowListAdd(MulticastAllowListAddRequest) returns (Result);
+  rpc ConnectMulticast(ConnectMulticastRequest) returns (Result);
+  rpc GetStatus(google.protobuf.Empty) returns (StatusResponse);
+  rpc GetLatency(google.protobuf.Empty) returns (LatencyResponse);
+  rpc GetPublicIP(google.protobuf.Empty) returns (GetPublicIPResponse);
+  rpc GetRoutes(google.protobuf.Empty) returns (GetRoutesResponse);
+  rpc Disconnect(google.protobuf.Empty) returns (Result);
+  rpc Ping(PingRequest) returns (PingResult);
+  rpc Traceroute(TracerouteRequest) returns (TracerouteResult);
+  rpc TracerouteRaw(TracerouteRequest) returns (Result);
+  rpc MulticastJoin(MulticastJoinRequest) returns (MulticastJoinResult);
+  rpc MulticastLeave(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc MulticastReport(MulticastReportRequest) returns (MulticastReportResult);
+  rpc MulticastSend(MulticastSendRequest) returns (google.protobuf.Empty);
+  rpc FeedEnable(google.protobuf.Empty) returns (Result);
+  rpc FeedSeatPrice(FeedSeatPriceRequest) returns (FeedSeatPriceResponse);
+  rpc FeedSeatPay(FeedSeatPayRequest) returns (Result);
+  rpc FeedSeatWithdraw(FeedSeatWithdrawRequest) returns (Result);
+  rpc GetWalletPubkey(GetWalletPubkeyRequest) returns (GetWalletPubkeyResponse);
+}
+
+message ConnectUnicastRequest {
+  enum UnicastMode {
+    UNSPECIFIED = 0;
+    IBRL = 1;
+    ALLOCATE_ADDR = 2;
+  }
+
+  UnicastMode mode = 1;
+  string client_ip = 2;
+  string device_code = 3;
+}
+
+message CreateMulticastGroupRequest {
+  string code = 1;
+  string max_bandwidth = 2;
+}
+
+message DeleteMulticastGroupRequest {
+  string pubkey = 1;
+}
+
+message ConnectMulticastRequest {
+  enum MulticastMode {
+    UNSPECIFIED = 0;
+    PUBLISHER = 1;
+    SUBSCRIBER = 2;
+  }
+
+  // Legacy fields (kept for backward compatibility)
+  MulticastMode mode = 1;
+  repeated string codes = 2;
+
+  // New fields for simultaneous pub+sub
+  repeated string pub_codes = 3;
+  repeated string sub_codes = 4;
+
+  // Client IP address for the connect command (optional).
+  // When set, passed as --client-ip to the doublezero CLI.
+  string client_ip = 5;
+}
+
+message MulticastAllowListAddRequest {
+  enum MulticastMode {
+    UNSPECIFIED = 0;
+    PUBLISHER = 1;
+    SUBSCRIBER = 2;
+  }
+
+  MulticastMode mode = 1;
+  string code = 2;
+  string pubkey = 3;
+  string client_ip = 4;
+}
+
+message Result {
+  bool success = 1;
+  int32 return_code = 2;
+  repeated string output = 3;
+}
+
+message Status {
+  string tunnel_name = 1;
+  string double_zero_ip = 2;
+  string session_status = 3;
+  string user_type = 4;
+  string current_device = 5;
+}
+
+message StatusResponse {
+  repeated Status status = 1;
+}
+
+message Latency {
+  string device_pk = 1;
+  string device_code = 2;
+  string device_ip = 3;
+  uint64 min_latency_ns = 4;
+  uint64 max_latency_ns = 5;
+  uint64 avg_latency_ns = 6;
+  bool reachable = 7;
+}
+
+message LatencyResponse {
+  repeated Latency latencies = 1;
+}
+
+message GetPublicIPResponse {
+  string public_ip = 1;
+}
+
+message GetRoutesResponse {
+  repeated Route installed_routes = 1;
+}
+
+message Route {
+  string dst_ip = 1;
+}
+
+message PingRequest {
+  enum PingType {
+    UNSPECIFIED = 0;
+    ICMP = 1;
+    UDP = 2;
+  }
+
+  string target_ip = 1;
+  string source_ip = 2;
+  string source_iface = 3;
+  uint32 timeout = 4; // in seconds
+  PingType ping_type = 5;
+  uint32 count = 6;
+}
+
+message PingResult {
+  uint32 packets_sent = 1;
+  uint32 packets_received = 2;
+}
+
+message TracerouteRequest {
+  string target_ip = 1;
+  string source_ip = 2;
+  string source_iface = 3;
+  uint32 timeout = 4; // in seconds
+  uint32 count = 5;
+}
+
+message TracerouteResult {
+  string target_ip = 1;
+  string source_ip = 2;
+  uint32 timeout = 3; // in seconds
+  uint32 tests = 4;
+  repeated TracerouteHop hops = 5;
+}
+
+message TracerouteHop {
+  uint32 ttl = 1;
+  string host = 2;
+  uint32 sent_packets = 3;
+  float loss_percent = 5;
+  float rtt_last = 6;
+  float rtt_min = 7;
+  float rtt_max = 8;
+  float rtt_avg = 9;
+  float rtt_stddev = 10;
+}
+
+message MulticastGroup {
+  string group = 1;
+  uint32 port = 2;
+  string iface = 3;
+}
+
+message MulticastJoinRequest {
+  repeated MulticastGroup groups = 1;
+}
+
+message MulticastJoinResult {}
+
+message MulticastLeaveResult {}
+
+message MulticastReportRequest {
+  repeated MulticastGroup groups = 1;
+}
+
+message MulticastReport {
+  uint64 packet_count = 1;
+}
+
+message MulticastReportResult {
+  map<string, MulticastReport> reports = 1;
+}
+
+message MulticastSendRequest {
+  string group = 1;
+  uint32 port = 2;
+  uint32 duration = 3; // in seconds
+}
+
+message FeedSeatPayRequest {
+  string device_pubkey = 1;
+  string client_ip = 2;
+  string amount = 3;
+  bool instant = 4;
+  string solana_rpc_url = 5;
+  string shred_subscription_program_id = 6;
+  string dz_ledger_url = 7;
+  string usdc_mint = 8;
+  string keypair = 9;
+}
+
+message FeedSeatWithdrawRequest {
+  string device_pubkey = 1;
+  string client_ip = 2;
+  bool instant = 3;
+  string solana_rpc_url = 4;
+  string shred_subscription_program_id = 5;
+  string dz_ledger_url = 6;
+  string usdc_mint = 7;
+  string keypair = 8;
+}
+
+message FeedSeatPriceRequest {
+  string solana_rpc_url = 1;
+  string dz_ledger_url = 2;
+  string usdc_mint = 3;
+  string keypair = 4;
+  string shred_subscription_program_id = 5;
+}
+
+message DevicePrice {
+  string device_code = 1;
+  string device_pubkey = 2;
+  string metro_code = 3;
+  string metro_name = 4;
+  string status = 5;
+  uint32 settled_seats = 6;
+  uint32 available_seats = 7;
+  uint64 base_price = 8;
+  uint64 premium = 9;
+  uint64 epoch_price = 10;
+}
+
+message FeedSeatPriceResponse {
+  repeated DevicePrice prices = 1;
+}
+
+message GetWalletPubkeyRequest {
+  string keypair = 1;
+}
+
+message GetWalletPubkeyResponse {
+  string pubkey = 1;
+}

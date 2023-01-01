@@ -1,0 +1,18 @@
+[package]
+name = "doublezero-config"
+
+# Workspace inherited keys
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+homepage.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+eyre.workspace = true
+solana-sdk.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serial_test.workspace = true
